@@ -26,6 +26,8 @@ Commands available in `lumine-workspace`:
 
 The picker keeps the editor it opened for and closes when that editor is destroyed.
 
+If the editor could not decode some bytes and blocks saving, choose the file's encoding in the picker to read the original bytes again. Reopening a file with unsaved edits requires confirmation because it discards those edits.
+
 Left-click the encoding tile to open the encoding picker, or right-click it to choose the same action from its context menu. The action is disabled when the file format requires its current encoding.
 
 ## Services
