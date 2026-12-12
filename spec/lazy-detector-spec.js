@@ -137,6 +137,24 @@ describe("encoding-selector native detector loading", () => {
     expect(fs.promises.readFile).not.toHaveBeenCalled();
   });
 
+  it("ignores a late read failure from a renamed and restored path", async () => {
+    const started = Promise.withResolvers();
+    const read = Promise.withResolvers();
+    const original = editor.getPath();
+    spyOn(view, "loadDetector").and.resolveTo({});
+    spyOn(fs.promises, "readFile").and.callFake(() => {
+      started.resolve();
+      return read.promise;
+    });
+    const pending = view.detectEncoding(editor);
+    await started.promise;
+    editor.getBuffer().setPath(path.join(__dirname, "fixtures/other.js"));
+    editor.getBuffer().setPath(original);
+    read.reject(new Error("former path disappeared"));
+    await expectAsync(pending).toBeResolved();
+    expect(view.serialize()).toEqual([]);
+  });
+
   it("allows another detection after a failed import", async () => {
     spyOn(view, "loadDetector").and.rejectWith(new Error("Held detector import failed"));
     await expectAsync(view.detectEncoding(editor)).toBeRejectedWithError(
