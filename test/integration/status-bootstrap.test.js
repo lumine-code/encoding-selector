@@ -53,8 +53,8 @@ describe("encoding status bootstrap", () => {
     await lumine.workspace.open();
     assert.equal(tiles().length, 1);
     leases[1].dispose();
-    assert.ok(tiles().length === 0);
+    assert.equal(tiles().length, 0);
     await lumine.workspace.open();
-    assert.ok(tiles().length === 0);
+    assert.equal(tiles().length, 0);
   });
 });

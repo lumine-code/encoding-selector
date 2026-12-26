@@ -40,7 +40,7 @@ describe("Encoding selector status lifetime", () => {
     first.provider.dispose();
     assert.equal(tiles(first.bar).length, 1);
     second.provider.dispose();
-    assert.ok(tiles(first.bar).length === 0);
+    assert.equal(tiles(first.bar).length, 0);
   });
 
   it("retires every status view and tooltip on package deactivation", async () => {
@@ -51,7 +51,7 @@ describe("Encoding selector status lifetime", () => {
 
     await lumine.packages.deactivatePackage("encoding-selector");
 
-    for (const bar of [first.bar, second.bar]) assert.ok(tiles(bar).length === 0);
+    for (const bar of [first.bar, second.bar]) assert.equal(tiles(bar).length, 0);
     for (const element of elements) {
       assert.equal(element.isConnected, false);
       assert.deepEqual(lumine.tooltips.findTooltips(element), []);
@@ -83,7 +83,7 @@ describe("Encoding selector status lifetime", () => {
       return tile;
     });
     provide(bar);
-    assert.ok(tiles(bar).length === 0);
+    assert.equal(tiles(bar).length, 0);
   });
 
   it("keeps a later same-payload activation alive when its old lease ends", async () => {

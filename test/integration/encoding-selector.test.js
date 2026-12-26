@@ -66,14 +66,14 @@ describe("EncodingSelector", () => {
       assert.equal(view.getElement().querySelector(".select-list-separator"), null);
     });
 
-    it("declines a format-owned encoding silently instead of opening the picker", async (t) => {
+    it("declines a format-owned encoding silently instead of opening the picker", (t) => {
       editor.isEncodingReadOnly = () => true;
       t.mock.method(lumine.notifications, "addInfo", () => {});
 
       assert.equal(lumine.commands.dispatch(editor.getElement(), "encoding-selector:show"), null);
 
       assert.equal(lumine.notifications.addInfo.mock.callCount(), 0);
-      assert.ok(lumine.workspace.getModalPanels().length === 0);
+      assert.equal(lumine.workspace.getModalPanels().length, 0);
     });
   });
 
@@ -152,8 +152,8 @@ describe("EncodingSelector", () => {
       assert.equal(detector.mock.callCount(), 0);
       // Repository watchers may read Git metadata while the action completes;
       // neither the unsaved buffer nor the file it replaced is detector input.
-      const inputReads = read.mock.calls
-        .map((call) => call.arguments)
+      const inputReads = globalThis
+        .callArgs(read)
         .filter(([file]) => file === sourcePath || file == null);
       assert.deepEqual(inputReads, [], JSON.stringify(inputReads));
       assert.equal(editor.getEncoding(), "utf8");
@@ -499,7 +499,7 @@ describe("EncodingSelector", () => {
       t.mock.method(editor, "getEncoding", () => null);
       editor.setEncoding("utf16le");
       await lumine.views.getNextUpdatePromise();
-      assert.ok(encodingStatus.offsetHeight === 0);
+      assert.equal(encodingStatus.offsetHeight, 0);
     });
 
     describe("when the editor's encoding changes", () => {
