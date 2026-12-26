@@ -1,10 +1,12 @@
-const windowService = require("./helpers/window-service");
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const windowService = require("../helpers/window-service");
 describe("Encoding selector status lifetime", () => {
   let main, editor, hub, consumer, bars, providers, StatusBarView;
   const tiles = (bar) =>
     bar.getRightTiles().filter((tile) => tile.getItem().matches?.(".encoding-status"));
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("status-bar");
     StatusBarView = lumine.packages.getActivePackage("status-bar").mainModule.statusBar.constructor;
     main = (await lumine.packages.activatePackage("encoding-selector")).mainModule;
@@ -24,7 +26,7 @@ describe("Encoding selector status lifetime", () => {
     if (!bar) {
       bar = new StatusBarView();
       bars.push(bar);
-      jasmine.attachToDOM(bar.element);
+      globalThis.attachToDOM(bar.element);
     }
     const provider = hub.provide("status-bar", "2.0.0", windowService(bar));
     providers.push(provider);
@@ -34,11 +36,11 @@ describe("Encoding selector status lifetime", () => {
   it("shares an exact payload until its final lease is withdrawn", () => {
     const first = provide(),
       second = provide(first.bar);
-    expect(tiles(first.bar).length).toBe(1);
+    assert.equal(tiles(first.bar).length, 1);
     first.provider.dispose();
-    expect(tiles(first.bar).length).toBe(1);
+    assert.equal(tiles(first.bar).length, 1);
     second.provider.dispose();
-    expect(tiles(first.bar).length).toBe(0);
+    assert.ok(tiles(first.bar).length === 0);
   });
 
   it("retires every status view and tooltip on package deactivation", async () => {
@@ -49,10 +51,10 @@ describe("Encoding selector status lifetime", () => {
 
     await lumine.packages.deactivatePackage("encoding-selector");
 
-    for (const bar of [first.bar, second.bar]) expect(tiles(bar).length).toBe(0);
+    for (const bar of [first.bar, second.bar]) assert.ok(tiles(bar).length === 0);
     for (const element of elements) {
-      expect(element.isConnected).toBe(false);
-      expect(lumine.tooltips.findTooltips(element)).toEqual([]);
+      assert.equal(element.isConnected, false);
+      assert.deepEqual(lumine.tooltips.findTooltips(element), []);
     }
   });
 
@@ -60,28 +62,28 @@ describe("Encoding selector status lifetime", () => {
     const { bar } = provide();
     editor.setEncoding("windows1258");
     await lumine.views.getNextUpdatePromise();
-    expect(tiles(bar)[0].getItem().textContent).toBe("Windows 1258");
+    assert.equal(tiles(bar)[0].getItem().textContent, "Windows 1258");
     await lumine.commands.dispatch(editor.element, "encoding-selector:show");
     const panel = lumine.workspace.getModalPanels().find((item) => item.isVisible());
     const row = panel
       .getItem()
       .getItems()
       .find((item) => item.id === "windows1258");
-    expect(row.name).toBe("Vietnamese (Windows 1258)");
+    assert.equal(row.name, "Vietnamese (Windows 1258)");
   });
 
-  it("retires a tile returned after package deactivation during allocation", () => {
+  it("retires a tile returned after package deactivation during allocation", (t) => {
     const bar = new StatusBarView();
     bars.push(bar);
-    jasmine.attachToDOM(bar.element);
+    globalThis.attachToDOM(bar.element);
     const add = bar.addRightTile.bind(bar);
-    spyOn(bar, "addRightTile").and.callFake((options) => {
+    t.mock.method(bar, "addRightTile", (options) => {
       const tile = add(options);
       main.deactivate();
       return tile;
     });
     provide(bar);
-    expect(tiles(bar).length).toBe(0);
+    assert.ok(tiles(bar).length === 0);
   });
 
   it("keeps a later same-payload activation alive when its old lease ends", async () => {
@@ -90,15 +92,15 @@ describe("Encoding selector status lifetime", () => {
     main = (await lumine.packages.activatePackage("encoding-selector")).mainModule;
     const current = provide(first.bar);
     first.provider.dispose();
-    expect(tiles(current.bar).length).toBe(1);
+    assert.equal(tiles(current.bar).length, 1);
   });
 
-  it("does not destroy a replacement picker created from an old tile disposer", async () => {
+  it("does not destroy a replacement picker created from an old tile disposer", async (t) => {
     const first = provide();
     const tile = tiles(first.bar)[0];
     const destroy = tile.destroy.bind(tile);
     let opening;
-    spyOn(tile, "destroy").and.callFake(() => {
+    t.mock.method(tile, "destroy", () => {
       main.activate();
       opening = lumine.commands.dispatch(editor.element, "encoding-selector:show");
       provide(first.bar);
@@ -108,7 +110,10 @@ describe("Encoding selector status lifetime", () => {
     main.deactivate();
     await opening;
 
-    expect(lumine.workspace.getModalPanels().some((panel) => panel.isVisible())).toBe(true);
-    expect(tiles(first.bar).length).toBe(1);
+    assert.equal(
+      lumine.workspace.getModalPanels().some((panel) => panel.isVisible()),
+      true,
+    );
+    assert.equal(tiles(first.bar).length, 1);
   });
 });

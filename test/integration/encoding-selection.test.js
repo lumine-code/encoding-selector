@@ -1,33 +1,35 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const { TextBuffer, Disposable } = require("lumine");
 
 describe("Encoding selection ownership", () => {
   let selection;
 
   beforeEach(() => {
-    const EncodingSelection = require("../lib/encoding-selection");
+    const EncodingSelection = require("../../lib/encoding-selection");
     selection = new EncodingSelection({ utf8: {}, utf16le: {} });
   });
 
   afterEach(() => selection.destroy());
 
-  it("serializes and restores only explicit choices through the project index", () => {
+  it("serializes and restores only explicit choices through the project index", (t) => {
     const detected = lumine.project.addBuffer(new TextBuffer());
     const manual = lumine.project.addBuffer(new TextBuffer());
     const implicit = lumine.project.addBuffer(new TextBuffer());
     selection.rememberAutomatic(detected, "utf8");
     selection.chooseManual(manual);
-    const scan = spyOn(lumine.project, "getBuffers").and.callThrough();
-    const unrelated = spyOn(implicit, "getId").and.callThrough();
+    const scan = t.mock.method(lumine.project, "getBuffers");
+    const unrelated = t.mock.method(implicit, "getId");
     const state = selection.serializeSessionState();
-    expect(state).toEqual({
+    assert.deepEqual(state, {
       automaticEncodings: [{ bufferId: detected.getId(), encoding: "utf8" }],
       manualEncodings: [{ bufferId: manual.getId(), encoding: "utf8" }],
     });
     selection.restoreState(state.automaticEncodings, state.manualEncodings);
-    expect(selection.isAutomatic(detected)).toBeTrue();
-    expect(selection.isAutomatic(manual)).toBeFalse();
-    expect(scan).not.toHaveBeenCalled();
-    expect(unrelated).not.toHaveBeenCalled();
+    assert.equal(selection.isAutomatic(detected), true);
+    assert.equal(selection.isAutomatic(manual), false);
+    assert.equal(scan.mock.callCount(), 0);
+    assert.equal(unrelated.mock.callCount(), 0);
   });
 
   it("binds a pending choice only to the first live buffer with the restored ID", () => {
@@ -39,15 +41,15 @@ describe("Encoding selection ownership", () => {
     selection.restoreState([choice], [choice]);
     lumine.project.addBuffer(first);
     lumine.project.addBuffer(second);
-    expect(selection.isAutomatic(first)).toBeFalse();
-    expect(selection.isAutomatic(second)).toBeTrue();
+    assert.equal(selection.isAutomatic(first), false);
+    assert.equal(selection.isAutomatic(second), true);
     selection.rememberAutomatic(second, "utf8");
-    expect(selection.serializeSessionState()).toEqual({
+    assert.deepEqual(selection.serializeSessionState(), {
       automaticEncodings: [],
       manualEncodings: [choice],
     });
     first.destroy();
-    expect(selection.serializeSessionState()).toEqual({
+    assert.deepEqual(selection.serializeSessionState(), {
       automaticEncodings: [choice],
       manualEncodings: [],
     });
@@ -67,9 +69,9 @@ describe("Encoding selection ownership", () => {
     const move = buffer.relocateFile("after");
     try {
       name = "after";
-      expect(selection.isCurrent(buffer, token)).toBeFalse();
+      assert.equal(selection.isCurrent(buffer, token), false);
       name = "before";
-      expect(selection.isCurrent(buffer, token)).toBeFalse();
+      assert.equal(selection.isCurrent(buffer, token), false);
     } finally {
       gate.resolve();
       await move;

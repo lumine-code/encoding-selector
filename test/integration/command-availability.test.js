@@ -1,8 +1,9 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Encoding Selector command availability", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("encoding-selector");
   });
   afterEach(async () => {
@@ -11,12 +12,13 @@ describe("Encoding Selector command availability", () => {
     editor = null;
   });
   it("declines missing files and format-locked encoding without opening UI", async () => {
-    expect(
+    assert.equal(
       lumine.commands.canDispatch(lumine.workspace.getElement(), "encoding-selector:show"),
-    ).toBe(false);
+      false,
+    );
     editor = await lumine.workspace.open();
     editor.isEncodingReadOnly = () => true;
-    expect(lumine.commands.canDispatch(editor.element, "encoding-selector:show")).toBe(false);
+    assert.equal(lumine.commands.canDispatch(editor.element, "encoding-selector:show"), false);
   });
   it("keeps a locked captured editor unchanged when a picker was already open", async () => {
     editor = await lumine.workspace.open();
@@ -27,7 +29,7 @@ describe("Encoding Selector command availability", () => {
       .getItem();
     await list.selectItemById("utf16le");
     editor.isEncodingReadOnly = () => true;
-    expect((await list.confirmSelection()).status).toBe("disabled");
-    expect(editor.getEncoding()).toBe("utf8");
+    assert.equal((await list.confirmSelection()).status, "disabled");
+    assert.equal(editor.getEncoding(), "utf8");
   });
 });

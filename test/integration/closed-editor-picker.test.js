@@ -1,12 +1,13 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Encoding Selector visible picker ownership", () => {
   let editor, panel, model;
-  beforeEach(async () => {
-    jasmine.useRealClock();
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      spyOn(lumine.shell, method).and.resolveTo();
-    spyOn(lumine.application, "openWindow").and.resolveTo();
-    spyOn(lumine.clipboard, "write");
-    jasmine.attachToDOM(lumine.workspace.getElement());
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
+    t.mock.method(lumine.clipboard, "write", () => {});
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("encoding-selector");
     editor = await lumine.workspace.open();
     editor.setText("Owned text");
@@ -24,18 +25,18 @@ describe("Encoding Selector visible picker ownership", () => {
   });
   it("dismisses its mounted picker when the captured editor is destroyed", () => {
     editor.destroy();
-    expect(editor.isDestroyed()).toBe(true);
-    expect(panel.isVisible()).toBe(false);
+    assert.equal(editor.isDestroyed(), true);
+    assert.equal(panel.isVisible(), false);
   });
   it("still changes the living captured editor after another tab becomes active", async () => {
     const other = await lumine.workspace.open();
     try {
       await model.selectItemById("utf16le");
-      expect(model.getSelectedItem().id).toBe("utf16le");
+      assert.equal(model.getSelectedItem().id, "utf16le");
       await model.confirmSelection();
-      expect(editor.getEncoding()).toBe("utf16le");
-      expect(other.getEncoding()).toBe("utf8");
-      expect(panel.isVisible()).toBe(false);
+      assert.equal(editor.getEncoding(), "utf16le");
+      assert.equal(other.getEncoding(), "utf8");
+      assert.equal(panel.isVisible(), false);
     } finally {
       other.destroy();
     }
@@ -48,13 +49,13 @@ describe("Encoding Selector visible picker ownership", () => {
       for (const encoding of ["utf16le", "utf8"]) {
         await model.selectItemById(encoding);
         await model.confirmSelection();
-        expect(editor.getEncoding()).toBe(encoding);
-        expect(other.getEncoding()).toBe("utf8");
-        expect(panel.isVisible()).toBe(true);
-        expect(model.getElement().querySelector("li.active").dataset.encoding).toBe(encoding);
+        assert.equal(editor.getEncoding(), encoding);
+        assert.equal(other.getEncoding(), "utf8");
+        assert.equal(panel.isVisible(), true);
+        assert.equal(model.getElement().querySelector("li.active").dataset.encoding, encoding);
       }
       editor.destroy();
-      expect(panel.isVisible()).toBe(false);
+      assert.equal(panel.isVisible(), false);
     } finally {
       other.destroy();
     }

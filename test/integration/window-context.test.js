@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("encoding-selector presentation contexts", () => {
   beforeEach(async () => {
-    jasmine.useRealClock();
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("status-bar");
     await lumine.packages.activatePackage("encoding-selector");
   });
@@ -19,8 +20,9 @@ describe("encoding-selector presentation contexts", () => {
     await conditionPromise(() => main.getElement().querySelector(".encoding-selector"));
     await lumine.commands.dispatch(extra.getElement(), "encoding-selector:show");
     await conditionPromise(() => extra.getElement().querySelector(".encoding-selector"));
-    expect(main.getElement().querySelector(".encoding-selector")).not.toBeNull();
-    expect(extra.getElement().querySelector(".encoding-selector").ownerDocument).toBe(
+    assert.notEqual(main.getElement().querySelector(".encoding-selector"), null);
+    assert.equal(
+      extra.getElement().querySelector(".encoding-selector").ownerDocument,
       extra.getDocument(),
     );
   });
