@@ -116,4 +116,50 @@ describe("Encoding selector status lifetime", () => {
     );
     assert.equal(tiles(first.bar).length, 1);
   });
+
+  it("waits for a visible bar and reconnects only the live activation", async () => {
+    const bar = lumine.packages.getActivePackage("status-bar").mainModule.statusBar;
+    const visible = lumine.config.get("status-bar.isVisible");
+    try {
+      lumine.config.set("status-bar.isVisible", false);
+      await lumine.packages.deactivatePackage("encoding-selector");
+      main = (await lumine.packages.activatePackage("encoding-selector")).mainModule;
+      assert.equal(tiles(bar).length, 0);
+      await lumine.packages.deactivatePackage("encoding-selector");
+      main = (await lumine.packages.activatePackage("encoding-selector")).mainModule;
+      assert.equal(tiles(bar).length, 0);
+      lumine.config.set("status-bar.isVisible", true);
+      assert.equal(tiles(bar).length, 1);
+      const [tile] = tiles(bar);
+      lumine.config.set("status-bar.isVisible", false);
+      lumine.config.set("status-bar.isVisible", true);
+      assert.deepEqual(tiles(bar), [tile]);
+    } finally {
+      lumine.config.set("status-bar.isVisible", visible);
+    }
+  });
+
+  it("ignores a delayed window factory after its delivery retires", () => {
+    let mount;
+    const delivery = { live: true };
+    const bar = new StatusBarView();
+    bars.push(bar);
+    const lease = main.consumeStatusBar(
+      {
+        observeWindows(create) {
+          mount = create;
+          return { dispose() {} };
+        },
+      },
+      delivery,
+    );
+    delivery.live = false;
+    const late = mount(bar, { editorContainer: lumine.workspace });
+    try {
+      assert.equal(tiles(bar).length, 0);
+    } finally {
+      late.dispose();
+      lease.dispose();
+    }
+  });
 });
