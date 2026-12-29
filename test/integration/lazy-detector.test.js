@@ -39,6 +39,43 @@ describe("encoding-selector native detector loading", () => {
     assert.equal(view.loadDetector.mock.callCount(), 0);
   });
 
+  it("cancels a second toggle before the first encoding list has been rendered", async (t) => {
+    const pending = Promise.withResolvers();
+    const update = t.mock.method(view.selectList, "update", () => pending.promise);
+    const show = t.mock.method(view.selectListHost, "show", async () => {});
+    const first = view.toggle(editor);
+    const second = view.toggle(editor);
+    pending.resolve();
+    await Promise.all([first, second]);
+    assert.equal(update.mock.callCount(), 1);
+    assert.equal(show.mock.callCount(), 0);
+    assert.ok(view.editor == null);
+  });
+
+  it("uses a cancellable read without synchronously probing the path", async (t) => {
+    const stat = t.mock.method(fs, "existsSync");
+    const started = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const detect = t.mock.fn(() => ({ encoding: "ascii" }));
+    t.mock.method(view, "loadDetector", async () => ({ detect }));
+    t.mock.method(fs.promises, "readFile", (file, options) => {
+      started.resolve(options);
+      return release.promise;
+    });
+    const controller = new AbortController();
+    const action = view.detectEncoding(editor, controller.signal);
+    const options = await started.promise;
+    controller.abort();
+    release.resolve(Buffer.from("ignored"));
+    await action;
+    assert.equal(
+      stat.mock.calls.some((call) => call.arguments[0] === editor.getPath()),
+      false,
+    );
+    assert.ok(options?.signal?.aborted);
+    assert.equal(detect.mock.callCount(), 0);
+  });
+
   it("restores unsaved Auto without loading the detector", async (t) => {
     const unsaved = await lumine.workspace.open();
     try {
