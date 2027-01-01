@@ -18,6 +18,54 @@ describe("encoding-selector status action menu", () => {
     await lumine.packages.deactivatePackage("encoding-selector");
   });
 
+  for (const hover of [false, true]) {
+    it(
+      "releases the previous file shortcut when switching to a preview " +
+        (hover ? "after creating its tooltip" : "with the tooltip still lazy"),
+      async () => {
+        const element = tile();
+        if (hover) assert.equal(lumine.tooltips.findTooltips(element).length, 1);
+        const preview = document.createElement("div");
+        preview.tabIndex = -1;
+        await lumine.workspace.open({ getTitle: () => "Preview", element: preview });
+        await lumine.views.getNextUpdatePromise();
+        assert.equal(element.style.display, "none");
+        assert.equal(lumine.tooltips.findTooltips(element).length, 0);
+        assert.equal(element.dataset.encoding, undefined);
+        assert.equal(element.textContent, "");
+        editor.destroy();
+        const next = await lumine.workspace.open();
+        next.setEncoding("utf16le");
+        await lumine.views.getNextUpdatePromise();
+        assert.equal(element.style.display, "");
+        assert.equal(element.dataset.encoding, "utf16le");
+        const tips = lumine.tooltips.findTooltips(element);
+        assert.equal(tips.length, 1);
+        assert.ok(
+          tips[0].options.keyBindingTarget === next.getElement(),
+          "shortcut targets the new editor",
+        );
+        next.destroy();
+        await lumine.views.getNextUpdatePromise();
+        assert.equal(lumine.tooltips.findTooltips(element).length, 0);
+      },
+    );
+  }
+
+  it("removes a tooltip for an unknown encoding, then follows a new encoding", async (t) => {
+    const element = tile();
+    const encoding = t.mock.method(editor, "getEncoding", () => null);
+    editor.setEncoding("utf16le");
+    await lumine.views.getNextUpdatePromise();
+    assert.equal(element.style.display, "none");
+    assert.equal(lumine.tooltips.findTooltips(element).length, 0);
+    encoding.mock.restore();
+    editor.setEncoding("windows1258");
+    await lumine.views.getNextUpdatePromise();
+    assert.equal(element.textContent, "Windows 1258");
+    assert.equal(lumine.tooltips.findTooltips(element).length, 1);
+  });
+
   it("shows the owned encoding shortcut and suppresses it without a file editor", async () => {
     const element = tile();
     const menu = lumine.contextMenu.templateForElement(element);
